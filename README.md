@@ -53,7 +53,7 @@ Every query hits Claude twice:
 **Prerequisites:** Python 3.11+, Node 18+, [Anthropic API key](https://console.anthropic.com)
 
 ```bash
-git clone https://github.com/Tyler-Morton/clearscreen.git
+git clone https://github.com/Tyler-Morton/ai-stock-screener.git
 cd clearscreen
 ```
 
