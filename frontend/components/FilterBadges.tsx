@@ -59,16 +59,20 @@ function formatBollinger(v: string): string {
 
 const BADGE_COLORS: Record<string, string> = {
   rsi: "bg-blue-900/40 border-blue-700/40 text-blue-300",
-  price: "bg-emerald-900/40 border-emerald-700/40 text-emerald-300",
-  volume_ratio: "bg-violet-900/40 border-violet-700/40 text-violet-300",
+  price: "bg-sky-900/40 border-sky-700/40 text-sky-300",
+  volume_ratio: "bg-blue-800/40 border-blue-600/40 text-blue-200",
   momentum: "bg-amber-900/40 border-amber-700/40 text-amber-300",
-  adx: "bg-orange-900/40 border-orange-700/40 text-orange-300",
-  market_cap: "bg-cyan-900/40 border-cyan-700/40 text-cyan-300",
-  ema_trend: "bg-indigo-900/40 border-indigo-700/40 text-indigo-300",
-  price_action: "bg-pink-900/40 border-pink-700/40 text-pink-300",
-  sector: "bg-teal-900/40 border-teal-700/40 text-teal-300",
-  bollinger: "bg-purple-900/40 border-purple-700/40 text-purple-300",
-  macd: "bg-rose-900/40 border-rose-700/40 text-rose-300",
+  adx: "bg-cyan-900/40 border-cyan-700/40 text-cyan-300",
+  market_cap: "bg-sky-950/40 border-sky-800/40 text-sky-300",
+  ema_trend: "bg-blue-950/40 border-blue-700/40 text-blue-300",
+  price_action: "bg-blue-900/30 border-blue-600/30 text-blue-200",
+  sector: "bg-sky-900/40 border-sky-700/40 text-sky-200",
+  bollinger: "bg-blue-800/30 border-blue-600/30 text-blue-300",
+  macd: "bg-cyan-950/40 border-cyan-800/40 text-cyan-300",
+  dividend_yield: "bg-green-900/40 border-green-700/40 text-green-300",
+  dividend_frequency: "bg-green-950/40 border-green-800/40 text-green-300",
+  beta: "bg-purple-900/40 border-purple-700/40 text-purple-300",
+  analyst_rating: "bg-amber-900/40 border-amber-700/40 text-amber-300",
 };
 
 export default function FilterBadges({ filters, onRemove }: FilterBadgesProps) {
@@ -96,17 +100,25 @@ export default function FilterBadges({ filters, onRemove }: FilterBadgesProps) {
     badges.push({ key: "bollinger", label: formatBollinger(filters.bollinger) });
   if (filters.macd)
     badges.push({ key: "macd", label: formatMACD(filters.macd) });
+  if (filters.dividend_yield?.min != null || filters.dividend_yield?.max != null)
+    badges.push({ key: "dividend_yield", label: formatRange("Yield %", filters.dividend_yield!) });
+  if (filters.beta?.min != null || filters.beta?.max != null)
+    badges.push({ key: "beta", label: formatRange("Beta", filters.beta!) });
+  if (filters.dividend_frequency)
+    badges.push({ key: "dividend_frequency", label: `Div: ${filters.dividend_frequency.charAt(0).toUpperCase() + filters.dividend_frequency.slice(1)}` });
+  if (filters.analyst_rating)
+    badges.push({ key: "analyst_rating", label: `Rating: ${filters.analyst_rating.replace("_", " ").replace(/\b\w/g, c => c.toUpperCase())}` });
 
   if (badges.length === 0) return null;
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Active Filters</p>
+      <p className="text-xs text-blue-400/50 font-medium uppercase tracking-wider">Active Filters</p>
       <div className="flex flex-wrap gap-2">
         {badges.map(({ key, label }) => (
           <span
             key={key}
-            className={`inline-flex items-center gap-1.5 text-xs border px-2.5 py-1 rounded-full font-medium ${BADGE_COLORS[key] || "bg-slate-800 border-slate-600 text-slate-300"}`}
+            className={`inline-flex items-center gap-1.5 text-xs border px-2.5 py-1 rounded-full font-medium ${BADGE_COLORS[key] || "bg-blue-900/30 border-blue-700/30 text-blue-300"}`}
           >
             {label}
             {onRemove && (

@@ -25,7 +25,6 @@ export default function DashboardPage() {
     setResponse(null);
     setIsSaved(false);
     setCurrentQuery(query);
-
     try {
       const data = await screenStocks(query);
       setResponse(data);
@@ -42,10 +41,7 @@ export default function DashboardPage() {
   }
 
   async function handleSave() {
-    if (!getToken()) {
-      window.location.href = "/login";
-      return;
-    }
+    if (!getToken()) { window.location.href = "/login"; return; }
     if (!response || saveLoading) return;
     setSaveLoading(true);
     try {
@@ -59,15 +55,15 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[#081428]">
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-white mb-1">Stock Screener</h1>
-          <p className="text-slate-500 text-sm">
-            Describe what you're looking for in plain English. AI does the rest.
+          <p className="text-blue-300/60 text-sm">
+            Describe what you&apos;re looking for in plain English. AI does the rest.
           </p>
         </div>
 
@@ -105,16 +101,13 @@ export default function DashboardPage() {
         {/* Results */}
         {response && !isLoading && (
           <div className="space-y-4">
-            {/* Results header */}
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-white font-semibold">
-                  {response.results.length > 0
-                    ? `Top ${response.results.length} Matches`
-                    : "No matches found"}
+                  {response.results.length > 0 ? `Top ${response.results.length} Matches` : "No matches found"}
                 </h2>
                 {response.filters.explanation && (
-                  <p className="text-slate-500 text-sm mt-0.5">{response.filters.explanation}</p>
+                  <p className="text-blue-300/60 text-sm mt-0.5">{response.filters.explanation}</p>
                 )}
               </div>
 
@@ -125,7 +118,7 @@ export default function DashboardPage() {
                   className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border transition-colors ${
                     isSaved
                       ? "border-green-700/40 text-green-400 bg-green-900/20"
-                      : "border-[#2a2a3d] text-slate-400 hover:text-white hover:border-indigo-500/40 hover:bg-indigo-600/5"
+                      : "border-[#1a3a6b] text-blue-300/60 hover:text-white hover:border-blue-500/40 hover:bg-blue-600/5"
                   } disabled:opacity-50`}
                 >
                   {isSaved ? <BookmarkCheck size={14} /> : <BookmarkPlus size={14} />}
@@ -135,9 +128,9 @@ export default function DashboardPage() {
             </div>
 
             {response.results.length === 0 ? (
-              <div className="bg-[#12121a] border border-[#2a2a3d] rounded-xl p-12 text-center">
-                <p className="text-slate-400 mb-2">No stocks matched your criteria</p>
-                <p className="text-slate-600 text-sm">
+              <div className="bg-[#0d1f3c] border border-[#1a3a6b] rounded-xl p-12 text-center">
+                <p className="text-blue-200/60 mb-2">No stocks matched your criteria</p>
+                <p className="text-blue-400/40 text-sm">
                   Try relaxing your filters — for example, increase the RSI threshold or lower the minimum ADX.
                 </p>
               </div>
@@ -155,20 +148,19 @@ export default function DashboardPage() {
         {/* Empty state */}
         {!response && !isLoading && !error && (
           <div className="text-center py-20">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-600/10 border border-indigo-500/10 mb-4">
-              <svg className="w-7 h-7 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600/10 border border-blue-500/10 mb-4">
+              <svg className="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
-            <p className="text-slate-400 mb-1 font-medium">Ready to screen</p>
-            <p className="text-slate-600 text-sm">Type a query above to scan 500+ stocks</p>
+            <p className="text-blue-200/60 mb-1 font-medium">Ready to screen</p>
+            <p className="text-blue-400/40 text-sm">Type a query above to scan 500+ stocks</p>
           </div>
         )}
       </main>
 
-      {/* Disclaimer */}
-      <div className="border-t border-[#1a1a26] px-4 py-3 mt-8">
-        <p className="text-center text-xs text-slate-600">
+      <div className="border-t border-[#122849] px-4 py-3 mt-8">
+        <p className="text-center text-xs text-blue-400/40">
           <Shield size={10} className="inline mr-1.5 mb-0.5" />
           ClearScreen is for informational purposes only and does not constitute financial advice. Always do your own research before investing.
         </p>

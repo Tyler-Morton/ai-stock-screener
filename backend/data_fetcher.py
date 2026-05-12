@@ -8,6 +8,8 @@ from cache import cache, STOCK_DATA_TTL, SP500_SYMBOLS_TTL
 
 logger = logging.getLogger(__name__)
 
+FUNDAMENTAL_TTL = 24 * 60 * 60  # 24 hours — yield/beta/ratings don't change often
+
 # Sector mapping (GICS sector names to our simplified names)
 SECTOR_MAP = {
     "Information Technology": "tech",
@@ -52,7 +54,6 @@ def fetch_sp500_symbols() -> List[Dict]:
         return symbols
     except Exception as e:
         logger.error(f"Failed to fetch S&P 500 symbols: {e}")
-        # Fallback minimal list
         return _fallback_symbols()
 
 
@@ -150,6 +151,78 @@ def fetch_single_stock(symbol: str, period: str = "1y", interval: str = "1d") ->
     except Exception as e:
         logger.error(f"Failed to fetch {symbol}: {e}")
         return None
+
+
+def fetch_fundamental_info(symbol: str) -> dict:
+    """
+    Fetch fundamental data: dividend yield, frequency, beta, analyst rating.
+    Cached for 24 hours since this data rarely changes intraday.
+    """
+    cache_key = f"fundamentals_{symbol}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    empty = {
+        "dividend_yield": 0.0,
+        "dividend_frequency": None,
+        "beta": None,
+        "analyst_rating": None,
+        "analyst_score": None,
+    }
+
+    try:
+        ticker = yf.Ticker(symbol)
+        info = ticker.info
+
+        # Dividend yield — yfinance returns as a percentage value already (0.22 = 0.22%, 5.0 = 5%)
+        # Do NOT multiply by 100 — that would turn 0.22% into 22%
+        raw_yield = info.get("dividendYield") or info.get("trailingAnnualDividendYield") or 0.0
+        div_yield = round(float(raw_yield), 2) if raw_yield else 0.0
+
+        # Beta (volatility measure vs market; <1 = low volatility)
+        beta = info.get("beta")
+        beta = round(float(beta), 2) if beta is not None else None
+
+        # Analyst rating — recommendationMean: 1=Strong Buy, 5=Strong Sell
+        rec_mean = info.get("recommendationMean")
+        rec_key = (info.get("recommendationKey") or "").lower().replace(" ", "_")
+        analyst_score = round(float(rec_mean), 2) if rec_mean is not None else None
+
+        # Dividend payment frequency — check last 12 months of dividend history
+        div_frequency = None
+        try:
+            divs = ticker.dividends
+            if len(divs) > 0:
+                one_year_ago = pd.Timestamp.now(tz="UTC") - pd.DateOffset(years=1)
+                # Make index tz-aware if needed
+                if divs.index.tz is None:
+                    divs.index = divs.index.tz_localize("UTC")
+                recent = divs[divs.index >= one_year_ago]
+                count = len(recent)
+                if count >= 10:
+                    div_frequency = "monthly"
+                elif count >= 3:
+                    div_frequency = "quarterly"
+                elif count >= 1:
+                    div_frequency = "annual"
+        except Exception:
+            pass
+
+        result = {
+            "dividend_yield": div_yield,
+            "dividend_frequency": div_frequency,
+            "beta": beta,
+            "analyst_rating": rec_key if rec_key else None,
+            "analyst_score": analyst_score,
+        }
+
+        cache.set(cache_key, result, FUNDAMENTAL_TTL)
+        return result
+
+    except Exception as e:
+        logger.error(f"Failed to fetch fundamentals for {symbol}: {e}")
+        return empty
 
 
 def fetch_market_cap(symbol: str) -> Optional[float]:

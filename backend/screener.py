@@ -4,7 +4,7 @@ import time
 from typing import List, Dict, Any, Optional
 from concurrent.futures import ThreadPoolExecutor
 
-from data_fetcher import fetch_sp500_symbols, fetch_ohlcv_batch, fetch_market_cap
+from data_fetcher import fetch_sp500_symbols, fetch_ohlcv_batch, fetch_market_cap, fetch_fundamental_info
 from indicators import compute_all_indicators
 from claude_parser import parse_query, generate_stock_explanation
 from cache import cache, INDICATOR_TTL
@@ -50,6 +50,45 @@ def _passes_filters(metrics: dict, filters: dict) -> bool:
     if mc_filter and market_cap is not None:
         if not in_range(market_cap, mc_filter):
             return False
+
+    # Dividend yield filter (value is already in percent, e.g. 6.0 = 6%)
+    div_yield_filter = filters.get("dividend_yield")
+    if div_yield_filter:
+        div_yield = metrics.get("dividend_yield", 0.0)
+        if not in_range(div_yield, div_yield_filter):
+            return False
+
+    # Beta (volatility) filter
+    beta_filter = filters.get("beta")
+    if beta_filter:
+        beta = metrics.get("beta")
+        if beta is not None and not in_range(beta, beta_filter):
+            return False
+
+    # Dividend frequency filter
+    freq_filter = filters.get("dividend_frequency")
+    if freq_filter:
+        freq = metrics.get("dividend_frequency")
+        if freq != freq_filter:
+            return False
+
+    # Analyst rating filter
+    rating_filter = filters.get("analyst_rating")
+    if rating_filter:
+        rating = metrics.get("analyst_rating")
+        # Map "buy" to also match "strong_buy"
+        if rating_filter == "buy":
+            if rating not in ("buy", "strong_buy"):
+                return False
+        elif rating_filter == "strong_buy":
+            if rating != "strong_buy":
+                return False
+        elif rating_filter == "hold":
+            if rating not in ("hold",):
+                return False
+        else:
+            if rating != rating_filter:
+                return False
 
     # Sector filter
     sector_filter = filters.get("sector")
@@ -150,6 +189,29 @@ def _score_stock(metrics: dict, filters: dict) -> float:
     if metrics.get("golden_cross"):
         bonuses.append(10)
 
+    # Dividend yield bonus — reward higher yields when a yield filter is active
+    div_yield = metrics.get("dividend_yield", 0.0)
+    div_yield_filter = filters.get("dividend_yield")
+    if div_yield_filter and isinstance(div_yield_filter, dict):
+        min_yield = div_yield_filter.get("min", 0)
+        if min_yield and div_yield > min_yield:
+            bonuses.append(min(15, (div_yield - min_yield) * 2))
+    elif div_yield > 3:
+        bonuses.append(min(8, div_yield))  # small bonus even without explicit filter
+
+    # Low beta bonus (stability)
+    beta = metrics.get("beta")
+    beta_filter = filters.get("beta")
+    if beta_filter and isinstance(beta_filter, dict) and beta is not None:
+        beta_max = beta_filter.get("max")
+        if beta_max and beta < beta_max:
+            bonuses.append(min(8, (beta_max - beta) * 8))
+
+    # Analyst rating bonus
+    rating = metrics.get("analyst_rating")
+    if rating in ("strong_buy", "buy"):
+        bonuses.append(8 if rating == "strong_buy" else 5)
+
     high_52w_dist = metrics.get("high_52w_dist_pct", -100)
     if high_52w_dist > -5:
         bonuses.append(5)
@@ -164,7 +226,15 @@ def _compute_metrics_for_symbol(symbol_info: dict) -> Optional[dict]:
     cache_key = f"metrics_{symbol}"
     cached = cache.get(cache_key)
     if cached is not None:
-        return {**cached, "symbol": symbol, "company": symbol_info["company"], "sector": symbol_info["sector"]}
+        # Fundamentals are cached separately — merge them in
+        fundamentals = fetch_fundamental_info(symbol)
+        return {
+            **cached,
+            **fundamentals,
+            "symbol": symbol,
+            "company": symbol_info["company"],
+            "sector": symbol_info["sector"],
+        }
 
     from data_fetcher import fetch_single_stock
     df = fetch_single_stock(symbol, period="1y", interval="1d")
@@ -176,8 +246,13 @@ def _compute_metrics_for_symbol(symbol_info: dict) -> Optional[dict]:
         return None
 
     cache.set(cache_key, indicators, INDICATOR_TTL)
+
+    # Fetch fundamentals (dividend yield, beta, analyst rating) — cached 24h internally
+    fundamentals = fetch_fundamental_info(symbol)
+
     return {
         **indicators,
+        **fundamentals,
         "symbol": symbol,
         "company": symbol_info["company"],
         "sector": symbol_info["sector"],
@@ -268,6 +343,9 @@ async def run_screen(query: str) -> dict:
                 m.get("ema200_dist_pct", 0),
                 m.get("momentum", 0),
                 m.get("change_pct", 0),
+                m.get("dividend_yield", 0.0),
+                m.get("beta"),
+                m.get("analyst_rating"),
             )
             return {
                 "symbol": m["symbol"],
@@ -279,6 +357,7 @@ async def run_screen(query: str) -> dict:
                 "volume_ratio": round(m.get("volume_ratio", 1), 2),
                 "adx": round(m.get("adx", 0), 1),
                 "momentum": round(m.get("momentum", 0), 3),
+                "dividend_yield": round(m.get("dividend_yield", 0.0), 2),
                 "score": round(score, 1),
                 "ai_explanation": explanation,
                 "metrics": {
@@ -308,6 +387,11 @@ async def run_screen(query: str) -> dict:
                     "low_52w_dist_pct": m.get("low_52w_dist_pct", 0),
                     "volume": m.get("volume", 0),
                     "market_cap": m.get("market_cap"),
+                    "dividend_yield": round(m.get("dividend_yield", 0.0), 2),
+                    "dividend_frequency": m.get("dividend_frequency"),
+                    "beta": m.get("beta"),
+                    "analyst_rating": m.get("analyst_rating"),
+                    "analyst_score": m.get("analyst_score"),
                 },
             }
 

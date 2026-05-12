@@ -11,7 +11,12 @@ SYSTEM_PROMPT = (
     "JSON filters for stock screening. Return only valid JSON, no explanation text. "
     "If a filter is not mentioned, set it to null. Be generous in interpretation — if they say "
     "'oversold' assume RSI below 35-40, if they say 'high volume' assume volume ratio above 1.5, "
-    "if they say 'breaking out' assume price above EMA50 with positive momentum."
+    "if they say 'breaking out' assume price above EMA50 with positive momentum. "
+    "For dividend/yield queries: 'monthly dividend' -> dividend_frequency=monthly, "
+    "'yielding X%' or 'yield over X%' -> dividend_yield min=X, "
+    "'low volatility' -> beta max=1.0, 'stable' -> beta max=0.9, "
+    "'high rated' or 'analyst buy' -> analyst_rating=buy, "
+    "'growth' -> ema_trend=above_50 with positive momentum."
 )
 
 FILTER_SCHEMA = """
@@ -23,11 +28,15 @@ Return a JSON object with exactly these fields (set unused ones to null):
   "momentum": {"min": null, "max": null},
   "adx": {"min": null, "max": null},
   "market_cap": {"min": null, "max": null},
+  "dividend_yield": {"min": null, "max": null},
+  "beta": {"min": null, "max": null},
   "ema_trend": null,
   "price_action": null,
   "sector": null,
   "bollinger": null,
   "macd": null,
+  "dividend_frequency": null,
+  "analyst_rating": null,
   "explanation": "plain English explanation of what this screen is looking for"
 }
 
@@ -36,6 +45,10 @@ price_action values: "breakout_52w_high", "near_52w_low", "above_vwap", "below_v
 sector values: "tech", "healthcare", "finance", "energy", "consumer", "industrial", "utilities", "materials", "real_estate"
 bollinger values: "above_upper", "below_lower", "near_middle"
 macd values: "bullish_cross", "bearish_cross", "positive", "negative"
+dividend_frequency values: "monthly", "quarterly", "annual"
+analyst_rating values: "strong_buy", "buy", "hold", "sell", "strong_sell"
+dividend_yield: number as percent (e.g. 6 means 6%), use min/max range
+beta: number (e.g. max=1.0 means low volatility)
 """
 
 _client: Optional[anthropic.Anthropic] = None
@@ -98,17 +111,29 @@ def generate_stock_explanation(
     ema200_dist: float,
     momentum: float,
     change_pct: float,
+    dividend_yield: float = 0.0,
+    beta: float | None = None,
+    analyst_rating: str | None = None,
 ) -> str:
     """Generate a 2-3 sentence AI explanation of why a stock matches the screen."""
     client = _get_client()
+
+    fundamentals = ""
+    if dividend_yield > 0:
+        fundamentals += f", Dividend Yield={dividend_yield:.2f}%"
+    if beta is not None:
+        fundamentals += f", Beta={beta:.2f}"
+    if analyst_rating:
+        fundamentals += f", Analyst Rating={analyst_rating}"
 
     prompt = (
         f"Generate a 2-3 sentence explanation of why {symbol} ({company}) matches a screen for: "
         f"{screen_description}. "
         f"Current data: RSI={rsi:.1f}, Volume={vol_ratio:.1f}x average, ADX={adx:.1f}, "
         f"Price=${price:.2f}, vs EMA50={ema50_dist:+.1f}%, vs EMA200={ema200_dist:+.1f}%, "
-        f"Momentum={momentum:+.2f}%, Day change={change_pct:+.2f}%. "
-        "Be specific with numbers. Sound like a knowledgeable trader explaining to a beginner."
+        f"Momentum={momentum:+.2f}%, Day change={change_pct:+.2f}%{fundamentals}. "
+        "Be specific with numbers. Sound like a knowledgeable trader explaining to a beginner. "
+        "If yield or dividend data is present, mention it prominently."
     )
 
     try:

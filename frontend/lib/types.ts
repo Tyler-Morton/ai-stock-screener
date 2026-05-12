@@ -10,11 +10,15 @@ export interface ParsedFilters {
   momentum?: FilterRange | null;
   adx?: FilterRange | null;
   market_cap?: FilterRange | null;
+  dividend_yield?: FilterRange | null;
+  beta?: FilterRange | null;
   ema_trend?: string | null;
   price_action?: string | null;
   sector?: string | null;
   bollinger?: string | null;
   macd?: string | null;
+  dividend_frequency?: string | null;
+  analyst_rating?: string | null;
   explanation?: string | null;
 }
 
@@ -45,6 +49,11 @@ export interface StockMetrics {
   low_52w_dist_pct: number;
   volume: number;
   market_cap?: number | null;
+  dividend_yield: number;
+  dividend_frequency?: string | null;
+  beta?: number | null;
+  analyst_rating?: string | null;
+  analyst_score?: number | null;
 }
 
 export interface ScreenResult {
@@ -57,6 +66,7 @@ export interface ScreenResult {
   volume_ratio: number;
   adx: number;
   momentum: number;
+  dividend_yield: number;
   score: number;
   ai_explanation: string;
   metrics: StockMetrics;
@@ -95,7 +105,7 @@ export interface SavedScreen {
 
 export type SortKey = keyof Pick<
   ScreenResult,
-  "symbol" | "price" | "change_pct" | "rsi" | "volume_ratio" | "adx" | "score"
+  "symbol" | "price" | "change_pct" | "rsi" | "volume_ratio" | "adx" | "dividend_yield" | "score"
 >;
 
 export type SortDirection = "asc" | "desc";

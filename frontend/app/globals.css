@@ -5,13 +5,13 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0a0a0f;
-  --surface: #12121a;
-  --surface-2: #1a1a26;
-  --border: #2a2a3d;
-  --accent: #6366f1;
-  --text: #e2e8f0;
-  --text-muted: #94a3b8;
+  --bg: #081428;
+  --surface: #0d1f3c;
+  --surface-2: #122849;
+  --border: #1a3a6b;
+  --accent: #3b82f6;
+  --text: #e8f0ff;
+  --text-muted: #8ab0d8;
 }
 
 * {
@@ -39,12 +39,12 @@ body {
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3a5d;
+  background: #2a5299;
 }
 
 /* Selection */
 ::selection {
-  background: rgba(99, 102, 241, 0.3);
+  background: rgba(59, 130, 246, 0.3);
 }
 
 /* Focus ring */

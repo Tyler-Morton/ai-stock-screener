@@ -19,7 +19,6 @@ export default function LoginPage() {
     if (!email || !password) return;
     setIsLoading(true);
     setError(null);
-
     try {
       const data = await login(email, password);
       setToken(data.access_token);
@@ -32,21 +31,20 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] flex flex-col items-center justify-center px-4">
-      {/* Logo */}
+    <div className="min-h-screen bg-[#081428] flex flex-col items-center justify-center px-4">
       <Link href="/" className="flex items-center gap-2 mb-8">
-        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
           <BarChart3 size={17} className="text-white" />
         </div>
         <span className="font-bold text-white text-lg">
-          Clear<span className="text-indigo-400">Screen</span>
+          Clear<span className="text-blue-400">Screen</span>
         </span>
       </Link>
 
       <div className="w-full max-w-sm">
-        <div className="bg-[#12121a] border border-[#2a2a3d] rounded-2xl p-8">
+        <div className="bg-[#0d1f3c] border border-[#1a3a6b] rounded-2xl p-8">
           <h1 className="text-xl font-bold text-white mb-1">Welcome back</h1>
-          <p className="text-slate-500 text-sm mb-6">Sign in to access your saved screens</p>
+          <p className="text-blue-300/60 text-sm mb-6">Sign in to access your saved screens</p>
 
           {error && (
             <div className="flex items-center gap-2 bg-red-950/30 border border-red-800/30 rounded-lg p-3 mb-4">
@@ -57,19 +55,19 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs text-slate-400 font-medium block mb-1.5">Email</label>
+              <label className="text-xs text-blue-300/60 font-medium block mb-1.5">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 required
-                className="w-full bg-[#0a0a0f] border border-[#2a2a3d] rounded-lg px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500/60 transition-colors"
+                className="w-full bg-[#081428] border border-[#1a3a6b] rounded-lg px-3 py-2.5 text-sm text-white placeholder-blue-600/40 focus:outline-none focus:border-blue-500/60 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-xs text-slate-400 font-medium block mb-1.5">Password</label>
+              <label className="text-xs text-blue-300/60 font-medium block mb-1.5">Password</label>
               <div className="relative">
                 <input
                   type={showPass ? "text" : "password"}
@@ -77,12 +75,12 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full bg-[#0a0a0f] border border-[#2a2a3d] rounded-lg px-3 py-2.5 pr-10 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500/60 transition-colors"
+                  className="w-full bg-[#081428] border border-[#1a3a6b] rounded-lg px-3 py-2.5 pr-10 text-sm text-white placeholder-blue-600/40 focus:outline-none focus:border-blue-500/60 transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600/60 hover:text-blue-400 transition-colors"
                 >
                   {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -92,23 +90,23 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading || !email || !password}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
+              className="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
             >
               {isLoading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
-          <p className="text-center text-sm text-slate-500 mt-6">
+          <p className="text-center text-sm text-blue-300/50 mt-6">
             No account?{" "}
-            <Link href="/signup" className="text-indigo-400 hover:text-indigo-300 transition-colors">
+            <Link href="/signup" className="text-blue-400 hover:text-blue-300 transition-colors">
               Sign up free
             </Link>
           </p>
 
-          <div className="mt-4 pt-4 border-t border-[#2a2a3d]">
-            <p className="text-center text-xs text-slate-600">
+          <div className="mt-4 pt-4 border-t border-[#1a3a6b]">
+            <p className="text-center text-xs text-blue-400/40">
               Or{" "}
-              <Link href="/dashboard" className="text-slate-400 hover:text-white transition-colors">
+              <Link href="/dashboard" className="text-blue-300/60 hover:text-white transition-colors">
                 continue without account
               </Link>
             </p>

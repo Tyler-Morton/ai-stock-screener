@@ -9,12 +9,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#0a0a0f",
-        surface: "#12121a",
-        "surface-2": "#1a1a26",
-        border: "#2a2a3d",
-        accent: "#6366f1",
-        "accent-hover": "#4f52d3",
+        background: "#081428",
+        surface: "#0d1f3c",
+        "surface-2": "#122849",
+        border: "#1a3a6b",
+        accent: "#3b82f6",
+        "accent-hover": "#2563eb",
         green: {
           400: "#4ade80",
           500: "#22c55e",

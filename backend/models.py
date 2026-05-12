@@ -34,11 +34,15 @@ class ParsedFilters(BaseModel):
     momentum: Optional[FilterRange] = None
     adx: Optional[FilterRange] = None
     market_cap: Optional[FilterRange] = None
+    dividend_yield: Optional[FilterRange] = None
+    beta: Optional[FilterRange] = None
     ema_trend: Optional[str] = None
     price_action: Optional[str] = None
     sector: Optional[str] = None
     bollinger: Optional[str] = None
     macd: Optional[str] = None
+    dividend_frequency: Optional[str] = None
+    analyst_rating: Optional[str] = None
     explanation: Optional[str] = None
 
 
@@ -69,6 +73,11 @@ class StockMetrics(BaseModel):
     low_52w_dist_pct: float
     volume: float
     market_cap: Optional[float]
+    dividend_yield: float = 0.0
+    dividend_frequency: Optional[str] = None
+    beta: Optional[float] = None
+    analyst_rating: Optional[str] = None
+    analyst_score: Optional[float] = None
 
 
 class ScreenResult(BaseModel):
@@ -81,6 +90,7 @@ class ScreenResult(BaseModel):
     volume_ratio: float
     adx: float
     momentum: float
+    dividend_yield: float = 0.0
     score: float
     ai_explanation: str
     metrics: StockMetrics
