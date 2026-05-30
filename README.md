@@ -62,13 +62,13 @@ Every query hits Claude twice:
 
 ---
 
-## Setup
+## Running locally
 
 **Prerequisites:** Python 3.11+, Node 18+, [Anthropic API key](https://console.anthropic.com)
 
 ```bash
 git clone https://github.com/Tyler-Morton/ai-stock-screener.git
-cd clearscreen
+cd ai-stock-screener
 ```
 
 **Backend:**
@@ -76,31 +76,26 @@ cd clearscreen
 cd backend
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example .env          # add ANTHROPIC_API_KEY and any JWT_SECRET
-uvicorn main:app --reload        # runs on localhost:8000
+cp ../.env.example .env          # add your ANTHROPIC_API_KEY and JWT_SECRET
+uvicorn main:app --reload
 ```
 
 **Frontend:**
 ```bash
 cd frontend
 npm install
-npm run dev                      # runs on localhost:3000
+npm run dev
 ```
 
-**Test it:**
-```bash
-curl -X POST http://localhost:8000/api/screen \
-  -H "Content-Type: application/json" \
-  -d '{"query": "oversold tech stocks with high volume"}'
-```
+The app will be available at `http://localhost:3000` and the API at `http://localhost:8000`.
 
 ---
 
 ## Environment variables
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...    # required
-JWT_SECRET=any-random-string    # required
+ANTHROPIC_API_KEY=sk-ant-...    # required — get one at console.anthropic.com
+JWT_SECRET=any-random-string    # required — any long random string works
 FRONTEND_URL=http://localhost:3000
 ```
 
