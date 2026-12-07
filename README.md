@@ -42,7 +42,9 @@ Filters parsed from the query are shown as removable badge pills. Click any row 
 
 Every query hits Claude twice:
 
-1. **Parse** — the query goes to Claude with a schema prompt. It returns a JSON object with only the fields the user actually mentioned (RSI range, EMA trend, sector, MACD state, dividend yield, beta, analyst rating, etc.). Vague language like "oversold" maps to `rsi: { max: 40 }`, "high volume" maps to `volume_ratio: { min: 1.5 }`, "breaking out" maps to `ema_trend: "above_50"` with positive momentum, "monthly dividend" maps to `dividend_frequency: "monthly"`, "yielding 6%" maps to `dividend_yield: { min: 6 }`, and "low volatility" maps to `beta: { max: 1.0 }`.
+1. **Parse** — the query goes to Claude with a single tool, `set_screen_filters`, whose input schema *is* the filter contract, and `tool_choice` forces Claude to answer through it. There's no free text to scrape. Vague language like "oversold" maps to `rsi: { max: 40 }`, "high volume" maps to `volume_ratio: { min: 1.5 }`, "breaking out" maps to `ema_trend: "above_50"` with positive momentum, "monthly dividend" maps to `dividend_frequency: "monthly"`, "yielding 6%" maps to `dividend_yield: { min: 6 }`, and "low volatility" maps to `beta: { max: 1.0 }`.
+
+   A schema is a request, not a guarantee, so every answer then goes through `filters.validate()`: unknown keys are dropped, made-up enum values become null, impossible numbers (RSI of 140) are ignored, and a swapped min/max is fixed. A bad model answer can only make a screen broader; it can't crash the screener or quietly filter on garbage. If the API call fails, the user still gets an unfiltered screen instead of an error.
 
 2. **Explain** — after screening, the top matches each get a separate Claude call with the stock's actual numbers injected. It returns a 2–3 sentence explanation written from the perspective of a trader talking to a beginner. These run concurrently (up to 5 at a time) to keep latency down.
 
@@ -54,7 +56,7 @@ Every query hits Claude twice:
 |---|---|
 | Frontend | Next.js 14, Tailwind CSS |
 | Backend | Python FastAPI |
-| AI | Claude 3.5 Sonnet (Anthropic API) |
+| AI | Claude (Anthropic API, tool use); model set by `CLAUDE_MODEL`, default Haiku |
 | Stock data | yfinance — free, 15-min delayed |
 | Charts | TradingView Lightweight Charts |
 | Auth | JWT + bcrypt, no third-party |
@@ -102,3 +104,13 @@ FRONTEND_URL=http://localhost:3000
 ---
 
 *Data is delayed ~15 minutes. Not financial advice.*
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests
+```
+
+The tests mock the Claude client, so they run offline and cost nothing. They cover the filter contract (unknown keys, bad enums, impossible ranges) and the parser's fallbacks when the API errors or replies without the tool.
