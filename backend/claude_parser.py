@@ -6,6 +6,10 @@ import anthropic
 
 logger = logging.getLogger(__name__)
 
+# The old model id (claude-3-5-sonnet-20241022) was retired. Haiku is plenty for turning a sentence into filters,
+# and it keeps each screen cheap; override with CLAUDE_MODEL if you want a bigger model.
+MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-5-5")
+
 SYSTEM_PROMPT = (
     "You are a stock screening assistant. Parse the user's natural language query into structured "
     "JSON filters for stock screening. Return only valid JSON, no explanation text. "
@@ -70,7 +74,7 @@ def parse_query(query: str) -> dict:
 
     try:
         message = client.messages.create(
-            model="claude-3-5-sonnet-20241022",
+            model=MODEL,
             max_tokens=1024,
             system=SYSTEM_PROMPT,
             messages=[
@@ -138,7 +142,7 @@ def generate_stock_explanation(
 
     try:
         message = client.messages.create(
-            model="claude-3-5-sonnet-20241022",
+            model=MODEL,
             max_tokens=256,
             messages=[{"role": "user", "content": prompt}]
         )
