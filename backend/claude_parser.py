@@ -4,6 +4,8 @@ import logging
 from typing import Optional
 import anthropic
 
+from filters import json_schema, validate
+
 logger = logging.getLogger(__name__)
 
 # The old model id (claude-3-5-sonnet-20241022) was retired. Haiku is plenty for turning a sentence into filters,
@@ -11,8 +13,8 @@ logger = logging.getLogger(__name__)
 MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-5-5")
 
 SYSTEM_PROMPT = (
-    "You are a stock screening assistant. Parse the user's natural language query into structured "
-    "JSON filters for stock screening. Return only valid JSON, no explanation text. "
+    "You are a stock screening assistant. Turn the user's natural language query into structured "
+    "filters by calling the set_screen_filters tool. "
     "If a filter is not mentioned, set it to null. Be generous in interpretation — if they say "
     "'oversold' assume RSI below 35-40, if they say 'high volume' assume volume ratio above 1.5, "
     "if they say 'breaking out' assume price above EMA50 with positive momentum. "
@@ -22,38 +24,6 @@ SYSTEM_PROMPT = (
     "'high rated' or 'analyst buy' -> analyst_rating=buy, "
     "'growth' -> ema_trend=above_50 with positive momentum."
 )
-
-FILTER_SCHEMA = """
-Return a JSON object with exactly these fields (set unused ones to null):
-{
-  "rsi": {"min": null, "max": null},
-  "price": {"min": null, "max": null},
-  "volume_ratio": {"min": null, "max": null},
-  "momentum": {"min": null, "max": null},
-  "adx": {"min": null, "max": null},
-  "market_cap": {"min": null, "max": null},
-  "dividend_yield": {"min": null, "max": null},
-  "beta": {"min": null, "max": null},
-  "ema_trend": null,
-  "price_action": null,
-  "sector": null,
-  "bollinger": null,
-  "macd": null,
-  "dividend_frequency": null,
-  "analyst_rating": null,
-  "explanation": "plain English explanation of what this screen is looking for"
-}
-
-ema_trend values: "above_20", "above_50", "above_200", "below_50", "golden_cross", "death_cross"
-price_action values: "breakout_52w_high", "near_52w_low", "above_vwap", "below_vwap"
-sector values: "tech", "healthcare", "finance", "energy", "consumer", "industrial", "utilities", "materials", "real_estate"
-bollinger values: "above_upper", "below_lower", "near_middle"
-macd values: "bullish_cross", "bearish_cross", "positive", "negative"
-dividend_frequency values: "monthly", "quarterly", "annual"
-analyst_rating values: "strong_buy", "buy", "hold", "sell", "strong_sell"
-dividend_yield: number as percent (e.g. 6 means 6%), use min/max range
-beta: number (e.g. max=1.0 means low volatility)
-"""
 
 _client: Optional[anthropic.Anthropic] = None
 
@@ -68,39 +38,33 @@ def _get_client() -> anthropic.Anthropic:
     return _client
 
 
-def parse_query(query: str) -> dict:
-    """Parse a natural language query into structured filters using Claude."""
-    client = _get_client()
+SCREEN_TOOL = {
+    "name": "set_screen_filters",
+    "description": "Set the structured filters for this stock screen. Leave any filter that isn't mentioned null.",
+    "input_schema": json_schema(),
+}
 
+
+def parse_query(query: str) -> dict:
+    """Parse a natural language query into validated filters.
+
+    Claude is forced to answer through a tool whose input schema is the filter contract, so there is no free text
+    to scrape. The result still goes through filters.validate(), because a schema is a request, not a guarantee.
+    """
     try:
-        message = client.messages.create(
+        message = _get_client().messages.create(
             model=MODEL,
             max_tokens=1024,
             system=SYSTEM_PROMPT,
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"Parse this stock screening query into JSON filters:\n\n{query}\n\n{FILTER_SCHEMA}"
-                }
-            ]
+            tools=[SCREEN_TOOL],
+            tool_choice={"type": "tool", "name": SCREEN_TOOL["name"]},
+            messages=[{"role": "user", "content": f"Stock screening query:\n\n{query}"}],
         )
-
-        response_text = message.content[0].text.strip()
-
-        # Strip markdown code fences if present
-        if response_text.startswith("```"):
-            lines = response_text.split("\n")
-            response_text = "\n".join(lines[1:-1])
-
-        filters = json.loads(response_text)
-        return filters
-
-    except json.JSONDecodeError as e:
-        logger.error(f"Claude returned invalid JSON: {e}")
-        return {"explanation": f"Screen for: {query}"}
+        raw = next((b.input for b in message.content if getattr(b, "type", None) == "tool_use"), {})
     except Exception as e:
         logger.error(f"Claude parse error: {e}")
-        return {"explanation": f"Screen for: {query}"}
+        raw = {}
+    return validate(raw, query)
 
 
 def generate_stock_explanation(
